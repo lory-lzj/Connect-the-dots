@@ -1,0 +1,14 @@
+{
+  "name": "connect-your-dots",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test:mobile": "pnpm --filter @connect/mobile test",
+    "test:relay": "pnpm --filter @connect/ai-relay test",
+    "test": "pnpm test:mobile && pnpm test:relay",
+    "build": "pnpm -r build"
+  }
+}

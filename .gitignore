@@ -1,0 +1,31 @@
+node_modules/
+dist/
+coverage/
+.task-cache/
+.wrangler/
+apps/mobile/android/.gradle/
+apps/mobile/android/local.properties
+apps/mobile/android/app/build/
+services/ai-relay/.dev.vars
+apps/mobile/.env.local
+.tools/
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+
+# Local dependency cache
+.pnpm-store/
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# Android Kotlin build cache
+apps/mobile/android/.kotlin/
+
+# Internal development records
+.superpowers/
+
+# APK release artifacts
+releases/*.apk

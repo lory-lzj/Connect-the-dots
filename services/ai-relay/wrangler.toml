@@ -1,0 +1,21 @@
+name = "connect-your-dots-ai-relay"
+main = "src/index.ts"
+compatibility_date = "2026-11-29"
+
+[vars]
+AI_PROVIDER_URL = "https://api.deepseek.com/chat/completions"
+AI_MODEL = "deepseek-flash"
+APP_ORIGINS = "https://localhost"
+DAILY_REQUEST_LIMIT = "60"
+MINUTE_REQUEST_LIMIT = "12"
+
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "QUOTA_COUNTER"
+class_name = "QuotaCounter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["QuotaCounter"]
