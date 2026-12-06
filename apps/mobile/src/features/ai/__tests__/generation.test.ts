@@ -5,6 +5,22 @@ import { generateDraft, parseGeneratedNote, regenerateStoredDraft, type DraftGen
 import { createAiClient } from '../aiClient';
 
 describe('draft generation', () => {
+  it('atomically saves and activates a style, then uses it in the next generation', async () => {
+    const style = await store.styles.saveProfileAndActivate({ name: '导入的口吻', description: '用具体场景开头，短句，温和收尾' });
+    const api = { generate: vi.fn(async () => '标题：记录一个观察\n正文：从小事开始。') };
+    const draft = await generateDraft({ store, api, text: '今天在地铁上记下一个想法' });
+    expect(await store.settings.get('activeStyleProfileId')).toBe(style.id);
+    expect(api.generate).toHaveBeenCalledWith(expect.objectContaining({ style: style.description }));
+    expect(draft.styleProfileId).toBe(style.id);
+  });
+  it('rolls back a new style if activation cannot be persisted', async () => {
+    const original = await store.styles.saveProfile({ name: '原风格', description: '朴素' });
+    await store.settings.set('activeStyleProfileId', original.id);
+    vi.spyOn(store.settings, 'set').mockRejectedValueOnce(new Error('disk full'));
+    await expect(store.styles.saveProfileAndActivate({ name: '新风格', description: '短句' })).rejects.toThrow('disk full');
+    expect(await store.styles.listProfiles()).toHaveLength(1);
+    expect(await store.settings.get('activeStyleProfileId')).toBe(original.id);
+  });
   let store: Awaited<ReturnType<typeof createTestStore>>['store'];
   let closeStore: () => Promise<void>;
 

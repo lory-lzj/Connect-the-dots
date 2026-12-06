@@ -4,6 +4,7 @@ import { generationRequestSchema, referenceRequestSchema, styleRequestSchema } f
 import type { Context } from 'hono';
 import { consumeQuota } from './limits';
 import { extractPublicText, isSafeReferenceUrl } from './referenceFetch';
+import { extractXhsReference, isXhsReference } from './xhsReference';
 import { buildGenerationMessages, buildStyleMessages } from './providers/configured-provider';
 import { ProviderUnavailableError, requestCompletion } from './providers/provider';
 import type { RelayEnv } from './types';
@@ -85,8 +86,11 @@ app.post('/v1/ai/extract-reference', async (context) => {
   if (!parsed.success) return context.json({ error: { code: 'INVALID_REQUEST', message: '请提供有效的公开网页链接。' } }, 400);
   if (!isSafeReferenceUrl(parsed.data.url)) return context.json({ error: { code: 'UNSAFE_REFERENCE_URL', message: '这个链接不支持读取，请粘贴文案内容。' } }, 400);
   try {
+    if (isXhsReference(parsed.data.url)) return context.json(await extractXhsReference(parsed.data.url, context.env, context.req.raw.signal));
     return context.json({ text: await extractPublicText(parsed.data.url) });
-  } catch {
+  } catch (error) {
+    const code = error instanceof Error && error.message === 'REFERENCE_LOGIN_REQUIRED' ? 'REFERENCE_LOGIN_REQUIRED' : 'REFERENCE_UNAVAILABLE';
+    if (isXhsReference(parsed.data.url)) return context.json({ error: { code, message: code === 'REFERENCE_LOGIN_REQUIRED' ? '这篇笔记需要登录或验证，可手动粘贴原文。' : '读取服务暂时无法取得正文，请稍后重试或粘贴原文。' } }, 422);
     return context.json({ error: { code: 'REFERENCE_UNAVAILABLE', message: '无法读取这个链接，请粘贴文案内容。' } }, 422);
   }
 });

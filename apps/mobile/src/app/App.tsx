@@ -9,6 +9,7 @@ import IdeaList from '../features/inspiration/IdeaList';
 import FermentationLabelDialog from '../features/fermentation/FermentationLabelDialog';
 import IdentitySettings from '../features/profile/IdentitySettings';
 import StyleLibrary from '../features/style/StyleLibrary';
+import { readReference, parseReferenceInput, cancelReferenceRead } from '../features/style/referenceReader';
 import NoteEditor from '../features/editor/NoteEditor';
 import { aiClient } from '../features/ai/aiClient';
 import { generateDraft, regenerateStoredDraft, type DraftGenerationApi } from '../features/ai/generationService';
@@ -252,21 +253,25 @@ export default function App({ store: providedStore, onCreate, generationApi = ai
     await store?.styles.addSample({ sourceType: 'text', content, url: null, note: '' });
     await refreshStyleSettings();
   };
-  const readStyleUrl = async (url: string) => {
+  const saveStyleReference = async (input: string, content: string) => {
     if (!store) throw new Error('DATABASE_UNAVAILABLE');
-    const sample = await store.styles.addSample({ sourceType: 'url', content: '', url, note: '' });
-    try {
-      const content = await aiClient.extractReference(url);
-      const updated = await store.styles.updateSample(sample.id, { content });
-      await refreshStyleSettings();
-      return { id: updated.id, content: updated.content };
-    } catch { await refreshStyleSettings(); return { id: sample.id, content: null }; }
-  };
-  const saveStyleUrlText = async (sampleId: string, content: string) => { await store?.styles.updateSample(sampleId, { content }); await refreshStyleSettings(); };
-  const extractStyle = (samples: string[]) => aiClient.extractStyle(samples);
-  const saveStyleProfile = async (name: string, description: string) => {
-    const saved = await store!.styles.saveProfile({ name, description });
+    const source = parseReferenceInput(input);
+    const duplicate = (await store.styles.listSamples()).some((sample) => {
+      if (!sample.url) return false;
+      try { const saved = parseReferenceInput(sample.url); return source.noteId ? saved.noteId === source.noteId : saved.url === source.url; }
+      catch { return sample.url === source.url; }
+    });
+    if (duplicate) throw new Error('这篇参考文案已经保存，请在我的文案样本中查看，避免重复添加。');
+    if (!content.trim() || content.length > 100_000) throw new Error('请检查文案内容和长度后重试。');
+    await store.styles.addSample({ sourceType: 'url', content: content.trim(), url: source.url, note: source.isXhs ? '小红书正文' : '参考网页' });
     await refreshStyleSettings();
+  };
+  const extractStyle = (samples: string[]) => aiClient.extractStyle(samples);
+  const saveStyleProfile = async (name: string, description: string, activate = false) => {
+    if (!name.trim() || name.length > 120 || !description.trim() || description.length > 2000) throw new Error('风格名称或描述超过允许长度，请缩短后保存。');
+    const saved = await (activate ? store!.styles.saveProfileAndActivate({ name, description }) : store!.styles.saveProfile({ name, description }));
+    await refreshStyleSettings();
+    if (activate) setActiveStyleProfileId(saved.id);
     return saved;
   };
   const selectStyleProfile = async (styleId: string) => { await store?.settings.set('activeStyleProfileId', styleId); setActiveStyleProfileId(styleId); };
@@ -295,8 +300,10 @@ export default function App({ store: providedStore, onCreate, generationApi = ai
         {settingsPage === '我的身份' && <IdentitySettings showHeading={false} profile={identity} onSave={async (value) => { await store.profile.save(value); setIdentity(value); }} />}
         {(settingsPage === '添加风格样本' || settingsPage === '我的文案样本' || settingsPage === '已保存的风格') && <StyleLibrary key={settingsPage} section={settingsPage}
           samples={styleSamples} profiles={styleProfiles} activeStyleProfileId={activeStyleProfileId}
-          onAddText={addStyleText} onReadUrl={readStyleUrl} onSavePastedText={saveStyleUrlText}
+          onAddText={addStyleText} onReadUrl={readReference} onSaveReference={saveStyleReference}
+          onReferenceSaved={() => setSettingsPage('我的文案样本')} onCancelReading={cancelReferenceRead}
           onDeleteSample={async (sampleId) => { await store.styles.deleteSample(sampleId); await refreshStyleSettings(); }}
+          onEditSample={async (sampleId, content) => { if (!content.trim() || content.length > 100_000) throw new Error('请检查样本内容和长度'); await store.styles.updateSample(sampleId, { content }); await refreshStyleSettings(); }}
           onExtractStyle={extractStyle} onSaveStyle={saveStyleProfile} onSelectStyle={selectStyleProfile}
           onDeleteStyle={async (styleId) => { await store.styles.deleteProfile(styleId); await refreshStyleSettings(); }} onTestStyle={testStyle}
         />}

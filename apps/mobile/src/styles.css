@@ -153,3 +153,5 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .label-dialog-actions button { border: 0; border-radius: 999px; background: #e8ece4; color: #405947; padding: .55rem .85rem; }
 .label-dialog-actions button[type="submit"] { background: #506b57; color: white; }
 .topic-card details { margin-top: .75rem; font-size: .85rem; }
+.sample-selection { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+.sample-selection input[type="checkbox"] { width: auto; min-height: 0; margin: 0; }
