@@ -1,7 +1,7 @@
 
 ---
 name: development-iteration-logger
-description: Records and organizes software development iterations, including task objectives, prompts, agent decisions, code changes, verification results, feedback, and Git commits. Use this skill whenever implementing, modifying, debugging, reviewing, or testing project code, or when the user asks to document a development iteration.
+description: Records and organizes software development iterations per team member. Before writing a log, identify the current member from the Git author email against docs/development-log/members.json, then write only into that member's own directory with independent iteration numbering. Use this skill for actual development work (implementing, modifying, debugging, fixing, refactoring, or testing code), not for documentation-only, Git-only, or consultation tasks.
 ---
 
 # Development Iteration Logger
@@ -71,22 +71,74 @@ The coding agent may prepare iteration records, but it must not:
 
 ## 3. When to Use This Skill
 
-Use this skill when:
+Required for qualifying development work:
 
-- Implementing a new feature.
-- Modifying an existing feature.
-- Fixing a bug.
+- Implementing new features.
+- Modifying application code.
+- Debugging code.
+- Fixing bugs.
 - Refactoring code.
-- Improving UI or UX.
-- Running tests or validating functionality.
-- Revising an implementation based on feedback.
-- Preparing development documentation or project reports.
+- Testing or verifying code changes.
 
-For very small changes, several related changes may be grouped into one iteration.
+Do not create an iteration log for:
 
-Do not create a separate iteration record for every trivial action.
+- Pure documentation maintenance.
+- Git-only operations.
+- Simple questions or consultations.
+- Reading or inspecting code without making development changes.
 
-## 4. Iteration Workflow
+Do not interpret ordinary documentation edits or Git operations as qualifying code-development iterations. For very small related changes, group them into one iteration; do not create a record for every trivial action.
+
+## 4. Member Identification and Log Ownership
+
+### 4.1 Automatic member identification
+
+Before creating a log:
+
+1. Read `docs/development-log/members.json`.
+2. Get the repository Git author email with `git config --get user.email`.
+3. Match it against `members[].git_email` case-insensitively after trimming whitespace.
+4. If no repository-local value exists, use `git config --global --get user.email`.
+5. Precedence: repository-local email first, then global email.
+
+Rules:
+
+- Do not change Git configuration.
+- Do not use the authenticated GitHub account as the identity source.
+- Do not infer identity from display name, OS username, folder name, or assumptions.
+- Do not silently fall back to another member, and do not select a member from a previous conversation or log.
+
+If the email is missing, unmatched, or ambiguous, stop before creating a log, report the current Git email and the problem, and ask the user to verify their Git identity or update the mapping. Never write into another member's directory. If `members.json` is missing or invalid JSON, stop and report.
+
+### 4.2 Independent iteration numbering
+
+After identifying the member:
+
+1. Inspect only that member's log directory.
+2. Find the highest existing iteration number for that member.
+3. Assign the next number formatted as three digits (`iteration-001.md`, `iteration-002.md`, and so on).
+4. Start at `001` if the member has no previous logs.
+
+Do not derive numbering from another member's logs.
+
+### 4.3 File safety and ownership
+
+- Only create or update logs inside the identified member's directory.
+- Never overwrite an existing iteration log.
+- If the next expected filename already exists, inspect numbering again and choose the next unused number.
+- Never edit another member's log, and never move or delete existing logs.
+- Do not create temporary shared logs at the root of `docs/development-log/`.
+- If the identity is uncertain, stop.
+
+### 4.4 Git record accuracy
+
+- A log may be created before a Git commit exists; record `Not yet committed` or `Pending`.
+- Never invent commit hashes.
+- If the iteration is committed later and the log can be safely updated as part of the same member's work, record the actual verified hash.
+- If no commit is made, keep the pending/not-committed status.
+- Do not perform Git operations solely to complete a log.
+
+## 5. Iteration Workflow
 
 ### Stage A: Before implementation
 
@@ -147,18 +199,18 @@ Use the existing documentation conventions if the project already has them.
 
 By default, use:
 
-`docs/development-log/iteration-XXX.md`
+`docs/development-log/<member-log-directory>/iteration-XXX.md`
 
-Replace XXX with a sequential three-digit iteration number.
+Replace `<member-log-directory>` with the identified member's `log_directory` from `members.json`, and `XXX` with that member's next sequential three-digit iteration number.
 
 Before creating a new record:
 
-- Check the existing development log.
-- Identify the next available number.
+- Check only that member's existing log directory.
+- Identify the next available number for that member.
 - Avoid overwriting existing records.
-- If the directory does not exist, create it only when appropriate.
+- Do not create empty logs or empty member directories.
 
-## 5. Iteration Record Template
+## 6. Iteration Record Template
 
 Use the following structure for each iteration:
 
@@ -243,7 +295,7 @@ Only fill in information that has been verified.
 
 ### Next iteration
 
-## 6. Documentation Quality
+## 7. Documentation Quality
 
 All records should:
 
@@ -258,7 +310,7 @@ Use English for the formal development records unless the user requests another 
 
 The user may communicate with the coding agent in Chinese. Preserve the meaning of the original instructions when translating them into the development record.
 
-## 7. Final Reporting
+## 8. Final Reporting
 
 When the user asks for an iteration summary or project development report:
 
