@@ -11,6 +11,7 @@ export default function IdeaComposer({ onSave, saving = false }: { onSave: (cont
   return <form className="idea-composer" onSubmit={submit}>
     <label htmlFor="idea-input">随时记下脑子里的那句话</label>
     <textarea id="idea-input" aria-label="快速记录灵感" placeholder="一两句话就够了……" rows={3} value={content} onChange={(event) => setContent(event.target.value)} />
-    <div className="composer-footer"><span>不用整理完整，先留住灵感</span><button type="submit" disabled={!content.trim() || saving}>记录灵感</button></div>
+    <span className="composer-hint">不用整理完整，先留住灵感</span>
+    <button className="composer-submit" type="submit" disabled={!content.trim() || saving}>记录灵感</button>
   </form>;
 }
