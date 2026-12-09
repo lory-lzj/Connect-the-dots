@@ -1,0 +1,11 @@
+# Merge this server table into Codex's project configuration; do not replace other settings.
+[mcp_servers.xiaohongshu_style]
+# Replace these example paths with this project's location on your own computer.
+command = "C:/path/to/Connect-Your-Dots/.tools/xhs-mcp-venv/Scripts/python.exe"
+args = ["C:/path/to/Connect-Your-Dots/mcp/xiaohongshu/server.py"]
+enabled_tools = ["extract_xiaohongshu_note", "analyze_writing_style"]
+tool_timeout_sec = 90
+
+[mcp_servers.xiaohongshu_style.env]
+PYTHONUTF8 = "1"
+CYD_AI_RELAY_URL = "https://your-relay.example"
