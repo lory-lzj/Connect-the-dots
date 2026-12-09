@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { CapacitorSQLite, SQLiteConnection } from '@capacitor-community/sqlite';
 import { migrateInitialSchema } from './migrations/001-initial-schema';
+import { createMemoryDriver } from './memoryDriver';
 import type {
   Draft, DraftInput, FermentationGroup, IdentityProfile, Idea, LocalDataSnapshot, PlanEntry, SqliteDriver,
   StyleProfile, StyleSample, Topic, WeeklyPlan,
@@ -209,7 +210,11 @@ export function createSqliteDataStore(driver: SqliteDriver) {
 let connectionPromise: Promise<ReturnType<typeof createSqliteDataStore>> | undefined;
 export function getDatabase() {
   if (!connectionPromise) connectionPromise = (async () => {
-    if (!Capacitor.isNativePlatform()) throw new Error('Local SQLite requires the Android app runtime.');
+    if (!Capacitor.isNativePlatform()) {
+      const store = createSqliteDataStore(createMemoryDriver());
+      await store.migrate();
+      return store;
+    }
     const sqlite = new SQLiteConnection(CapacitorSQLite);
     const connection = await sqlite.createConnection('connect-your-dots', false, 'no-encryption', 1, false);
     await connection.open();
