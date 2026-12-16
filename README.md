@@ -1,5 +1,7 @@
 # Connect Your Dots
 
+**[Try the baking-themed web app](https://connect-your-dots-studio.pages.dev/)**
+
 An Android-first, local-first note-writing app for turning short ideas into editable social notes.
 
 ## Requirements
