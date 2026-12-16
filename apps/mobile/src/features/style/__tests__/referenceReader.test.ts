@@ -51,6 +51,6 @@ describe('phone reference reader', () => {
   it('retains regular webpage extraction and gives a clear browser-preview limitation', async () => {
     const readWeb = vi.fn(async () => '普通网页正文');
     await expect(readReference('https://example.org/post', { native: false, readNative: vi.fn(), readWeb })).resolves.toMatchObject({ content: '普通网页正文' });
-    await expect(readReference(url, { native: false, readNative: vi.fn(), readWeb })).rejects.toThrow('Android');
+    await expect(readReference(url, { native: false, readNative: vi.fn(), readWeb })).rejects.toMatchObject({ key: 'ref.nativeOnly' });
   });
 });

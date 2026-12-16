@@ -1,5 +1,6 @@
 import type { getDatabase } from '../db';
 import { backupFileSchema, localDataSnapshotSchema, type BackupFile } from './backupSchema';
+import { LocalizedError } from '../../i18n/errors';
 
 type Store = Awaited<ReturnType<typeof getDatabase>>;
 const maxBackupBytes = 20 * 1024 * 1024;
@@ -11,12 +12,12 @@ export async function exportBackup(store: Store, now = new Date()): Promise<stri
 }
 
 export function parseBackup(text: string): BackupFile {
-  if (new TextEncoder().encode(text).byteLength > maxBackupBytes) throw new Error('备份文件超过 20 MB，无法导入。');
+  if (new TextEncoder().encode(text).byteLength > maxBackupBytes) throw new LocalizedError('backup.tooLarge');
   let candidate: unknown;
   try { candidate = JSON.parse(text); }
-  catch { throw new Error('备份文件不是有效的 JSON。'); }
+  catch { throw new LocalizedError('backup.invalidJson'); }
   const result = backupFileSchema.safeParse(candidate);
-  if (!result.success) throw new Error('备份文件版本或内容无效，现有数据未更改。');
+  if (!result.success) throw new LocalizedError('backup.invalidVersion');
   return result.data;
 }
 

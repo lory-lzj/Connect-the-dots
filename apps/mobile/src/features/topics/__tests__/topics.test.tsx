@@ -68,7 +68,7 @@ describe('topic expansion', () => {
     fireEvent.click(screen.getByRole('button', { name: '重新找主题' }));
     expect(onRefresh).not.toHaveBeenCalled();
 
-    rerender(<TopicHome recommendations={[]} savedTopics={[saved]} ideas={[]} loading={false} error="网络暂时不可用" onRefresh={onRefresh} onSave={() => {}} onOpen={() => {}} />);
+    rerender(<TopicHome recommendations={[]} savedTopics={[saved]} ideas={[]} loading={false} error="topic.loadFailed" onRefresh={onRefresh} onSave={() => {}} onOpen={() => {}} />);
     expect(screen.getByRole('alert')).toHaveTextContent('已收藏的主题仍保存在本机');
     fireEvent.click(screen.getByRole('button', { name: '重试' }));
     expect(onRefresh).toHaveBeenCalledOnce();

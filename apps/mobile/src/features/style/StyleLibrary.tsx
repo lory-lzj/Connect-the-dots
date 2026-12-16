@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { StyleProfile, StyleSample } from '../../data/types';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { errorKey, LocalizedError } from '../../i18n/errors';
 import StyleExtraction from './StyleExtraction';
 import StyleTest from './StyleTest';
 
@@ -23,6 +25,7 @@ type Props = {
 };
 
 export default function StyleLibrary(props: Props) {
+  const { t } = useLanguage();
   const { samples, profiles, activeStyleProfileId, onAddText, onReadUrl, onSaveReference, onDeleteSample, onExtractStyle, onSaveStyle, onSelectStyle, onDeleteStyle, onTestStyle } = props;
   const [text, setText] = useState('');
   const [url, setUrl] = useState('');
@@ -45,8 +48,8 @@ export default function StyleLibrary(props: Props) {
     if (!text.trim()) return;
     if (saving.current) return;
     saving.current = true; setError('');
-    try { await onAddText(text.trim()); setText(''); setStatus('文案样本已保存'); }
-    catch (value) { setError(value instanceof Error ? value.message : '保存失败，请重试。'); }
+    try { await onAddText(text.trim()); setText(''); setStatus(t('style.sampleSaved')); }
+    catch (value) { setError(t(errorKey(value, 'style.saveFailedGeneric'))); }
     finally { saving.current = false; }
   };
   const readUrl = async () => {
@@ -56,9 +59,9 @@ export default function StyleLibrary(props: Props) {
     try {
       const result = await onReadUrl(url.trim());
       if (generation.current !== request) return;
-      if (!result.content.trim()) throw new Error('没有读取到正文，可以粘贴文案原文。');
-      setPreview(result); setStatus('正文已读取，请校对后保存。');
-    } catch (value) { if (generation.current === request) { setFallbackOpen(true); setError(value instanceof Error ? value.message : '链接暂时无法读取，可以粘贴文案原文。'); } }
+      if (!result.content.trim()) throw new LocalizedError('style.noBody');
+      setPreview(result); setStatus(t('style.readDone'));
+    } catch (value) { if (generation.current === request) { setFallbackOpen(true); setError(t(errorKey(value, 'style.readFailed'))); } }
     finally { if (generation.current === request) setBusy(false); }
   };
   const saveReference = async (source: string, content: string) => {
@@ -68,52 +71,52 @@ export default function StyleLibrary(props: Props) {
     try {
       await onSaveReference(source, content.trim());
       if (generation.current !== currentPage) return;
-      setPreview(null); setUrl(''); setFallbackText(''); setFallbackOpen(false); setStatus('文案样本已保存'); props.onReferenceSaved?.();
-    } catch (value) { setError(value instanceof Error ? value.message : '保存失败，已保留校对内容。'); }
+      setPreview(null); setUrl(''); setFallbackText(''); setFallbackOpen(false); setStatus(t('style.sampleSaved')); props.onReferenceSaved?.();
+    } catch (value) { setError(t(errorKey(value, 'style.saveFailedKeep'))); }
     finally { saving.current = false; if (generation.current === currentPage) setBusy(false); }
   };
   return <div className="style-library">
     {(!props.section || props.section === '添加风格样本') && <section className="settings-section">
-      {!props.section && <h3>添加风格样本</h3>}
-      <label htmlFor="style-sample">粘贴自己的文案</label>
-      <textarea id="style-sample" aria-label="粘贴自己的文案" rows={4} value={text} onChange={(event) => setText(event.target.value)} />
-      <button type="button" disabled={!text.trim()} onClick={() => void addText()}>保存文案样本</button>
-      <label htmlFor="style-url">参考链接</label>
-      <div className="inline-form"><input id="style-url" aria-label="参考链接" disabled={busy} value={url} onChange={(event) => setUrl(event.target.value)} placeholder="粘贴小红书链接或完整分享文案" /><button type="button" disabled={!url.trim() || busy} onClick={() => void readUrl()}>{busy ? '处理中…' : '读取链接'}</button></div>
-      <p className="field-hint">读取服务会临时处理链接，暂不识别图片内文字；校对后保存到本机。</p>
-      {busy && !saving.current && <button type="button" onClick={() => { generation.current++; props.onCancelReading?.(); setBusy(false); setStatus('读取已取消'); }}>取消读取</button>}
-      {preview && <div className="reference-preview"><label htmlFor="reference-content">读取结果</label><textarea id="reference-content" aria-label="读取结果" rows={9} value={preview.content} onChange={(event) => setPreview({ ...preview, content: event.target.value })} />{preview.partial && <p>正文过长，本次只读取了前一部分，请核对。</p>}<button type="button" disabled={busy || !preview.content.trim()} onClick={() => void saveReference(preview.url, preview.content)}>保存到我的文案样本</button></div>}
-      {fallbackOpen && <div className="reference-fallback"><label htmlFor="style-fallback">粘贴链接中的文案</label><textarea id="style-fallback" aria-label="粘贴链接中的文案" rows={4} value={fallbackText} onChange={(event) => setFallbackText(event.target.value)} /><button type="button" disabled={busy || !fallbackText.trim()} onClick={() => void saveReference(url, fallbackText)}>保存粘贴内容</button></div>}
+      {!props.section && <h3>{t('style.addSamples')}</h3>}
+      <label htmlFor="style-sample">{t('style.pasteSample')}</label>
+      <textarea id="style-sample" aria-label={t('style.pasteSample')} rows={4} value={text} onChange={(event) => setText(event.target.value)} />
+      <button type="button" disabled={!text.trim()} onClick={() => void addText()}>{t('style.saveSample')}</button>
+      <label htmlFor="style-url">{t('style.referenceLink')}</label>
+      <div className="inline-form"><input id="style-url" aria-label={t('style.referenceLink')} disabled={busy} value={url} onChange={(event) => setUrl(event.target.value)} placeholder={t('style.linkPlaceholder')} /><button type="button" disabled={!url.trim() || busy} onClick={() => void readUrl()}>{busy ? t('style.processing') : t('style.readLink')}</button></div>
+      <p className="field-hint">{t('style.fieldHint')}</p>
+      {busy && !saving.current && <button type="button" onClick={() => { generation.current++; props.onCancelReading?.(); setBusy(false); setStatus(t('style.readCancelled')); }}>{t('style.cancelRead')}</button>}
+      {preview && <div className="reference-preview"><label htmlFor="reference-content">{t('style.readResult')}</label><textarea id="reference-content" aria-label={t('style.readResult')} rows={9} value={preview.content} onChange={(event) => setPreview({ ...preview, content: event.target.value })} />{preview.partial && <p>{t('style.bodyTruncated')}</p>}<button type="button" disabled={busy || !preview.content.trim()} onClick={() => void saveReference(preview.url, preview.content)}>{t('style.saveToSamples')}</button></div>}
+      {fallbackOpen && <div className="reference-fallback"><label htmlFor="style-fallback">{t('style.pasteFromLink')}</label><textarea id="style-fallback" aria-label={t('style.pasteFromLink')} rows={4} value={fallbackText} onChange={(event) => setFallbackText(event.target.value)} /><button type="button" disabled={busy || !fallbackText.trim()} onClick={() => void saveReference(url, fallbackText)}>{t('style.savePasted')}</button></div>}
     </section>}
 
     {(!props.section || props.section === '我的文案样本') && <section className="settings-section">
-      {!props.section && <h3>我的文案样本</h3>}
-      {samples.length === 0 ? <p>保存一两篇自己的文案，AI 才能总结你的表达习惯。</p> : samples.map((sample) => <article className="sample-card" key={sample.id}>
-        <label className="sample-selection"><input type="checkbox" aria-label={`用于提炼：${sample.id}`} checked={selectedIds.includes(sample.id)} disabled={!sample.content.trim()} onChange={(event) => {
-          if (event.target.checked && selectedIds.length >= 5) { setError('每次最多选 5 篇样本'); return; }
+      {!props.section && <h3>{t('style.mySamples')}</h3>}
+      {samples.length === 0 ? <p>{t('style.samplesEmpty')}</p> : samples.map((sample) => <article className="sample-card" key={sample.id}>
+        <label className="sample-selection"><input type="checkbox" aria-label={`${t('style.forExtraction')}：${sample.id}`} checked={selectedIds.includes(sample.id)} disabled={!sample.content.trim()} onChange={(event) => {
+          if (event.target.checked && selectedIds.length >= 5) { setError(t('style.maxFive')); return; }
           setSelection(event.target.checked ? [...selectedIds, sample.id] : selectedIds.filter((id) => id !== sample.id));
-        }} />用于提炼</label>
-        <p>{sample.content || '等待粘贴网页文案'}</p><small>{sample.sourceType === 'url' ? (() => { try { const source = new URL(sample.url ?? ''); return source.hostname + source.pathname; } catch { return '参考链接'; } })() : '粘贴文案'}{sample.note && ` · ${sample.note}`}</small>
-        {sample.content.length > 8000 && <p>这篇样本超过 8000 字符，提炼前请编辑缩短，或取消勾选。</p>}
-        {props.onEditSample && <button type="button" onClick={() => { setEditingSample(sample.id); setSampleText(sample.content); }}>编辑样本</button>}
-        {editingSample === sample.id && <div><label htmlFor="edit-sample-text">编辑样本文案</label><textarea id="edit-sample-text" aria-label="编辑样本文案" rows={8} value={sampleText} onChange={(event) => setSampleText(event.target.value)} /><button type="button" disabled={!sampleText.trim() || busy} onClick={() => {
-          setBusy(true); setError(''); void props.onEditSample?.(sample.id, sampleText.trim()).then(() => { setEditingSample(null); setStatus('样本已修改'); }).catch(() => setError('样本修改失败，已保留编辑内容。')).finally(() => setBusy(false));
-        }}>保存样本修改</button></div>}
-        <button type="button" onClick={() => void onDeleteSample(sample.id)}>删除样本</button>
+        }} />{t('style.forExtraction')}</label>
+        <p>{sample.content || t('style.waitingForPaste')}</p><small>{sample.sourceType === 'url' ? (() => { try { const source = new URL(sample.url ?? ''); return source.hostname + source.pathname; } catch { return t('style.referenceLinkFallback'); } })() : t('style.pastedText')}{sample.note && ` · ${sample.note}`}</small>
+        {sample.content.length > 8000 && <p>{t('style.sampleTooLong')}</p>}
+        {props.onEditSample && <button type="button" onClick={() => { setEditingSample(sample.id); setSampleText(sample.content); }}>{t('style.editSample')}</button>}
+        {editingSample === sample.id && <div><label htmlFor="edit-sample-text">{t('style.editSampleLabel')}</label><textarea id="edit-sample-text" aria-label={t('style.editSampleLabel')} rows={8} value={sampleText} onChange={(event) => setSampleText(event.target.value)} /><button type="button" disabled={!sampleText.trim() || busy} onClick={() => {
+          setBusy(true); setError(''); void props.onEditSample?.(sample.id, sampleText.trim()).then(() => { setEditingSample(null); setStatus(t('style.sampleEdited')); }).catch((value) => setError(t(errorKey(value, 'style.sampleEditFailed')))).finally(() => setBusy(false));
+        }}>{t('style.saveSampleEdit')}</button></div>}
+        <button type="button" onClick={() => void onDeleteSample(sample.id)}>{t('style.deleteSample')}</button>
       </article>)}
-      <p>默认选中最近 5 篇有效样本，可勾选调整，每次最多 5 篇。</p>
-      <p className="field-hint">点击提炼后，所选文案会通过后台发送给 AI，用于总结表达风格。</p>
+      <p>{t('style.selectionHint')}</p>
+      <p className="field-hint">{t('style.selectionPrivacy')}</p>
       <StyleExtraction samples={samples.filter((sample) => selectedIds.includes(sample.id) && sample.content.trim()).slice(0, 5).map((sample) => sample.content)} onExtract={onExtractStyle} onSave={onSaveStyle} onSaved={(profile) => setCreatedProfiles((current) => [...current.filter((item) => item.id !== profile.id), profile])} />
     </section>}
 
     {(!props.section || props.section === '已保存的风格') && <section className="settings-section">
-      {!props.section && <h3>已保存的风格</h3>}
+      {!props.section && <h3>{t('style.savedStyles')}</h3>}
       {[...profiles, ...createdProfiles.filter((item) => !profiles.some((profile) => profile.id === item.id))].map((profile) => <article className="profile-card" key={profile.id}>
-        <div><strong>{profile.name}</strong>{activeStyleProfileId === profile.id && <span className="active-style">当前使用</span>}<p>{profile.description}</p></div>
-        <div className="profile-actions"><button type="button" onClick={() => void onSelectStyle(profile.id)}>使用风格：{profile.name}</button><button type="button" onClick={() => void onDeleteStyle(profile.id)}>删除</button></div>
+        <div><strong>{profile.name}</strong>{activeStyleProfileId === profile.id && <span className="active-style">{t('style.current')}</span>}<p>{profile.description}</p></div>
+        <div className="profile-actions"><button type="button" onClick={() => void onSelectStyle(profile.id)}>{t('style.useStyle', { name: profile.name })}</button><button type="button" onClick={() => void onDeleteStyle(profile.id)}>{t('style.delete')}</button></div>
         {onTestStyle && <StyleTest profile={profile} onPreview={onTestStyle} />}
       </article>)}
-      {profiles.length === 0 && createdProfiles.length === 0 && <p>还没有保存的风格描述。</p>}
+      {profiles.length === 0 && createdProfiles.length === 0 && <p>{t('style.noStyles')}</p>}
     </section>}
     {status && <p role="status">{status}</p>}{error && <p role="alert">{error}</p>}
   </div>;

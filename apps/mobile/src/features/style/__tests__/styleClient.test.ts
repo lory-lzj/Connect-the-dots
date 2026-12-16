@@ -21,6 +21,6 @@ describe('phone style analysis boundaries', () => {
   });
   it('preserves a long response as an error instead of silently truncating it', async () => {
     const client = createAiClient({ relayBaseUrl: 'https://relay.example', fetcher: async () => new Response(JSON.stringify({ text: '字'.repeat(2001) })) });
-    await expect(client.extractStyle(['有效文案'])).rejects.toThrow('2000');
+    await expect(client.extractStyle(['有效文案'])).rejects.toMatchObject({ code: 'INVALID_STYLE_RESPONSE' });
   });
 });
